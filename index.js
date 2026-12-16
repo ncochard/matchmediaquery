@@ -7,6 +7,7 @@ var dynamicMatch = typeof window !== 'undefined' ? window.matchMedia : null;
 function Mql(query, values, forceStatic){
   var self = this;
   var mql;
+  var listeners = [];
 
   // matchMedia will return null in FF when it's called in a hidden iframe
   // ref: https://stackoverflow.com/a/12330568
@@ -15,7 +16,6 @@ function Mql(query, values, forceStatic){
   if (mql) {
     this.matches = mql.matches;
     this.media = mql.media;
-    // TODO: is there a time it makes sense to remove this listener?
     mql.addListener(update);
   } else {
     this.matches = staticMatch(query, values);
@@ -29,12 +29,19 @@ function Mql(query, values, forceStatic){
   function addListener(listener){
     if(mql){
       mql.addListener(listener);
+      if(listeners.indexOf(listener) === -1){
+        listeners.push(listener);
+      }
     }
   }
 
   function removeListener(listener){
     if(mql){
       mql.removeListener(listener);
+      var index = listeners.indexOf(listener);
+      if(index !== -1){
+        listeners.splice(index, 1);
+      }
     }
   }
 
@@ -47,6 +54,9 @@ function Mql(query, values, forceStatic){
   function dispose(){
     if(mql){
       mql.removeListener(update);
+      while(listeners.length){
+        mql.removeListener(listeners.pop());
+      }
     }
   }
 }
